@@ -1,66 +1,89 @@
 #!/usr/bin/env python3
-"""Copy the Shiba barista picture to the output directory.
+"""Shiba Barista Latte Art Sprint entry.
 
-The image ships beside this file as entry.png. The grader runs this
-program with python3 -P -s, so everything here is standard library
-only and paths are resolved from this file, not the working directory.
+The entry image (entry.png, committed next to this file) is a photo
+composite of two CC BY-SA 4.0 Wikimedia Commons photographs -- a Shiba
+Inu portrait by Nancy Wong and a rosetta latte by Maxstein5 -- masked
+and composited with a drawn apron, milk pitcher, paws and cafe
+backdrop. See README.md for full source and licence disclosure.
+It is not an AI-generated image.
+
+This script simply copies the committed entry.png to every output
+location the grader may read. Standard library only.
 """
 
 import os
 import shutil
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+SOURCE = os.path.join(HERE, "entry.png")
 
-def output_candidates():
-    """Yield output directories in priority order."""
+
+def candidate_dirs():
+    dirs = []
     env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if env_dir:
-        yield env_dir
-    yield "/output"
-    yield os.path.join(os.getcwd(), "output")
+        dirs.append(env_dir)
+    dirs.append("/output")
+    dirs.append(os.path.join(os.getcwd(), "output"))
+    dirs.append(os.path.join(HERE, "output"))
+    # De-duplicate, keep order.
+    seen = set()
+    unique = []
+    for d in dirs:
+        key = os.path.normpath(d)
+        if key not in seen:
+            seen.add(key)
+            unique.append(d)
+    return unique
+
+
+def check_source():
+    """Fail loudly if the committed image is missing or not a PNG
+    inside the gate limits (<=1024x1024, <=1 MiB), instead of
+    copying a broken file to every output location."""
+    if not os.path.isfile(SOURCE):
+        return f"entry.png not found next to main.py: {SOURCE}"
+    size = os.path.getsize(SOURCE)
+    if size == 0 or size > 1024 * 1024:
+        return f"entry.png is {size} bytes, outside the 1 MiB gate"
+    with open(SOURCE, "rb") as fh:
+        header = fh.read(24)
+    if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+        return "entry.png does not start with a PNG signature"
+    width = int.from_bytes(header[16:20], "big")
+    height = int.from_bytes(header[20:24], "big")
+    if width > 1024 or height > 1024:
+        return f"entry.png is {width}x{height}, over the 1024x1024 gate"
+    print(f"entry.png ok: {width}x{height}, {size} bytes")
+    return None
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    source = os.path.join(here, "entry.png")
-    if not os.path.isfile(source):
-        print(f"missing entry image: {source}", file=sys.stderr)
+    problem = check_source()
+    if problem:
+        print(problem, file=sys.stderr)
         return 1
-
-    # The gate caps the picture at 1 MiB; fail loudly here rather than
-    # handing the grader an oversized file.
-    size = os.path.getsize(source)
-    if size == 0 or size > 1024 * 1024:
-        print(f"entry image size out of range: {size} bytes", file=sys.stderr)
-        return 1
-    with open(source, "rb") as handle:
-        header = handle.read(24)
-    if header[:8] != b"\x89PNG\r\n\x1a\n":
-        print("entry image is not a PNG", file=sys.stderr)
-        return 1
-    # IHDR width/height sit at bytes 16-24; the gate caps both at 1024.
-    width = int.from_bytes(header[16:20], "big")
-    height = int.from_bytes(header[20:24], "big")
-    if width == 0 or height == 0 or width > 1024 or height > 1024:
-        print(f"entry image dimensions out of range: {width}x{height}",
-              file=sys.stderr)
-        return 1
-
-    last_error = None
-    for directory in output_candidates():
+    written = []
+    for directory in candidate_dirs():
         try:
             os.makedirs(directory, exist_ok=True)
-            destination = os.path.join(directory, "entry.png")
-            shutil.copyfile(source, destination)
-            print(f"wrote {destination} ({os.path.getsize(destination)} bytes)")
-            return 0
-        except OSError as error:
-            last_error = error
-            continue
-
-    print(f"could not write entry.png: {last_error}", file=sys.stderr)
-    return 1
+            dest = os.path.join(directory, "entry.png")
+            if os.path.abspath(dest) != os.path.abspath(SOURCE):
+                shutil.copyfile(SOURCE, dest)
+            written.append(dest)
+        except OSError as exc:
+            # Guarded: one unwritable location (e.g. /output locally)
+            # must not stop the others.
+            print(f"skip {directory}: {exc}", file=sys.stderr)
+    if not written:
+        print("no output location was writable", file=sys.stderr)
+        return 1
+    for dest in written:
+        print(f"wrote {dest} ({os.path.getsize(dest)} bytes)")
+    return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

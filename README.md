@@ -4,16 +4,22 @@
 [![rank](https://make.fun/badge/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f/dankurniaone/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f/rank.svg)](https://make.fun/bounty/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f)
 [![reward](https://make.fun/badge/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f/dankurniaone/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f/reward.svg)](https://make.fun/bounty/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f)
 
-One picture for the make.fun bounty above. A Shiba in a teal apron stands
-behind the counter, tongue poking out in concentration, pouring a heart
-into a ceramic cup. Brows down, eyes on the cup, paw on the pitcher
-handle. The pour is the whole joke, so everything else stays quiet:
-pendant lamps, a shelf of cups, a blank menu board.
+My entry for the [Shiba Barista Latte Art Sprint](https://make.fun/bounty/u-anhtan7d123-shiba-barista-latte-art-sprint-ef81c17f) on make.fun.
 
-The image is an original program-drawn illustration, built from flat
-shapes in code and committed as `entry.png`. It is not a photo and not
-model-generated. `main.py` copies it to the output directory using only
-the Python standard library.
+A Shiba in a barista apron leans over the counter and pours a heart into a ceramic cup. The ears are up, the eyes are on the milk, and the whole dog looks like this one cup matters more than anything else today.
 
-Run it with `python3 main.py`. It writes `entry.png` to
-`$MAKEFUN_OUTPUT_DIR`, `/output`, and `./output`, whichever it can.
+The picture is an original program-drawn illustration. I drew it with code for this entry, so there is no stock photo and no borrowed artwork in it. The finished image sits in the repo as `entry.png` at 1024 by 1024.
+
+## Run it
+
+```sh
+python3 main.py
+```
+
+`main.py` uses only the Python standard library. It copies `entry.png` to `MAKEFUN_OUTPUT_DIR` when that variable is set, then to `/output`, then to `./output`, and skips any directory it cannot write to. It checks the PNG signature first, so a damaged image fails with a clear message instead of landing as a broken entry.
+
+## Files
+
+- `entry.png` is the picture the judge sees.
+- `main.py` puts a copy of it where the grader reads it.
+- `LICENSE` is MIT.
